@@ -63,7 +63,7 @@ static struct uboot_version_info libinfo;
 static int libuboot_lock(struct uboot_ctx *ctx)
 {
 	int lockfd = -1;
-	lockfd = open(ctx->lockfile ?: default_lockname, O_WRONLY | O_CREAT | O_TRUNC, 0666);
+	lockfd = open(ctx->lockfile ?: default_lockname, O_WRONLY | O_CREAT | O_TRUNC, 0600);
 	if (lockfd < 0) {
 		/*
 		 * Note: flock() failures are likely API usage errors, hence
