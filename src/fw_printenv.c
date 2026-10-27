@@ -160,16 +160,16 @@ int main (int argc, char **argv) {
 		defenvfile = DEFAULT_ENV_FILE;
 
 	if ((ret = libuboot_open(ctx)) < 0) {
-		if (is_setenv) {
-			fprintf(stderr, "Cannot %s environment: %s\n",
-				ret == -EBUSY ? "lock" : "read", strerror(errno));
-			exit(ret);
+		if (ret == -EBUSY) {
+			fprintf(stderr, "Cannot lock environment: %s\n",
+				strerror(-ret));
+			exit(EBUSY);
 		}
-		fprintf(stderr, "Cannot %s environment: %s. Using default\n",
-			ret == -EBUSY ? "lock" : "read", strerror(errno));
+		fprintf(stderr, "Cannot read environment: %s. Using default\n",
+			strerror(-ret));
 		if ((ret = libuboot_load_file(ctx, defenvfile)) < 0) {
 			fprintf(stderr, "Cannot read default environment from file: %s\n",
-				strerror(errno));
+				strerror(-ret));
 			exit (ret);
 		}
 		default_used = true;
