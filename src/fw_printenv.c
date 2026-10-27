@@ -170,7 +170,7 @@ int main (int argc, char **argv) {
 		if ((ret = libuboot_load_file(ctx, defenvfile)) < 0) {
 			fprintf(stderr, "Cannot read default environment from file: %s\n",
 				strerror(-ret));
-			exit (ret);
+			exit(-ret);
 		}
 		default_used = true;
 	}
@@ -239,5 +239,5 @@ int main (int argc, char **argv) {
 	libuboot_close(ctx);
 	libuboot_exit(ctx);
 
-	return ret;
+	return -ret;
 }
