@@ -394,6 +394,8 @@ int libubootenv_mtdwrite(struct uboot_flash_env *dev, void *data)
 	size_t blocksize;
 	loff_t start;
 	void *buf;
+	void *page = NULL;
+	size_t wlen, pagesize;
 	int sectors, skip;
 
 	switch (dev->mtdinfo.type) {
@@ -440,7 +442,26 @@ int libubootenv_mtdwrite(struct uboot_flash_env *dev, void *data)
 				ret =-EIO;
 				goto devwrite_out;
 			}
-			if (write(dev->fd, buf, blocksize) != blocksize) {
+			/*
+			 * NAND is written in whole pages: pad the last one
+			 * with 0xff, as U-Boot does
+			 */
+			wlen = blocksize;
+			pagesize = dev->mtdinfo.writesize;
+			if (dev->mtdinfo.type == MTD_NANDFLASH && pagesize > 1 &&
+			    blocksize % pagesize) {
+				wlen = blocksize + pagesize - blocksize % pagesize;
+				free(page);
+				page = malloc(wlen);
+				if (!page) {
+					ret = -ENOMEM;
+					goto devwrite_out;
+				}
+				memset(page, 0xff, wlen);
+				memcpy(page, buf, blocksize);
+			}
+			if (write(dev->fd, wlen == blocksize ? buf : page, wlen) !=
+			    (ssize_t)wlen) {
 				ret =-EIO;
 				goto devwrite_out;
 			}
@@ -454,6 +475,7 @@ int libubootenv_mtdwrite(struct uboot_flash_env *dev, void *data)
 	}
 
 devwrite_out:
+	free(page);
 	return ret;
 }
 
