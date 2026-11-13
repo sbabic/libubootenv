@@ -8,6 +8,7 @@ SET(libubootenv_SOURCES
   uboot_mtd.c
   extended_config.c
   fwu_mdata.c
+  fwu_mdata.h
   common.c
   common.h
   uboot_private.h
