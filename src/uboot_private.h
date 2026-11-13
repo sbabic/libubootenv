@@ -87,6 +87,7 @@ enum flags_type {
 
 enum env_format {
 	FORMAT_UBOOT,		/* default */
+	FORMAT_FWU_MDATA,
 };
 
 enum device_type {
@@ -191,6 +192,12 @@ struct uboot_ctx {
 	struct uboot_ctx *ctxlist;
 	/** storage format of the namespace */
 	enum env_format format;
+	/** raw copy of the storage, used by formats that are not key=value */
+	void *raw;
+	/** number of banks, for formats that do not store their layout */
+	unsigned int num_banks;
+	/** number of images, for formats that do not store their layout */
+	unsigned int num_images;
 };
 
 /** Services of the core available to a storage format */
@@ -215,6 +222,8 @@ struct env_storage {
 	/** check a value before it is set, can be NULL */
 	int (*validate)(struct uboot_ctx *ctx, const char *varname,
 			const char *value);
+	/** variables defined by the format, which cannot be added or removed */
+	bool fixed_varlist;
 };
 
 #if defined(__FreeBSD__)
@@ -235,4 +244,4 @@ int libubootenv_ubiwrite(struct uboot_flash_env *dev, void *data);
 int libubootenv_set_obsolete_flag(struct uboot_flash_env *dev);
 #endif
 
-
+extern const struct env_storage fwu_mdata_storage;

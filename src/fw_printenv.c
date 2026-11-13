@@ -196,7 +196,12 @@ int main (int argc, char **argv) {
 	} else { /* setenv branch */
 		bool need_store = false;
 		if (scriptfile) {
-			libuboot_load_file(ctx, scriptfile);
+			int ret = libuboot_load_file(ctx, scriptfile);
+
+			if (ret < 0) {
+				fprintf(stderr, "libuboot_load_file failed: %d\n", ret);
+				exit(-ret);
+			}
 			need_store = true;
 		} else {
 			for (i = 0; i < argc; i += 2) {

@@ -41,6 +41,9 @@ enum yaml_state {
 	STATE_NAMESPACE_FIELDS,	/* namespace key list */
 	STATE_NSIZE,		/* Size key-value pair */
 	STATE_NLOCKFILE,	/* Lockfile key-value pair */
+	STATE_NFORMAT,		/* Format key-value pair */
+	STATE_NBANKS,		/* Number of banks key-value pair */
+	STATE_NIMAGES,		/* Number of images key-value pair */
 	STATE_DEVVALUES,	/* Devices key names */
 	STATE_WRITELIST,	/* List with vars that are accepted by write
 				 * if list is missing, all vars are accepted
@@ -174,6 +177,12 @@ static int consume_event(struct parser_state *s, yaml_event_t *event)
 				s->state = STATE_NSIZE;
 			} else if (!strcmp(value, "lockfile")) {
 				s->state = STATE_NLOCKFILE;
+			} else if (!strcmp(value, "format")) {
+				s->state = STATE_NFORMAT;
+			} else if (!strcmp(value, "banks")) {
+				s->state = STATE_NBANKS;
+			} else if (!strcmp(value, "images")) {
+				s->state = STATE_NIMAGES;
 			} else if (!strcmp(value, "devices")) {
 				s->state = STATE_DEVVALUES;
 				s->cdev = 0;
@@ -215,6 +224,56 @@ static int consume_event(struct parser_state *s, yaml_event_t *event)
 		case YAML_SCALAR_EVENT:
 			value = (char *)event->data.scalar.value;
 			s->ctx->lockfile = strdup(value);
+			s->state = STATE_NAMESPACE_FIELDS;
+			break;
+		default:
+			s->error = YAML_UNEXPECTED_STATE;
+			s->event_type = event->type;
+			return FAILURE;
+		}
+		break;
+
+	case STATE_NFORMAT:
+		switch (event->type) {
+		case YAML_SCALAR_EVENT:
+			value = (char *)event->data.scalar.value;
+			if (!strcmp(value, "uboot")) {
+				s->ctx->format = FORMAT_UBOOT;
+			} else if (!strcmp(value, "fwu-mdata")) {
+				s->ctx->format = FORMAT_FWU_MDATA;
+			} else {
+				s->error = YAML_UNEXPECTED_KEY;
+				s->event_type = event->type;
+				return FAILURE;
+			}
+			s->state = STATE_NAMESPACE_FIELDS;
+			break;
+		default:
+			s->error = YAML_UNEXPECTED_STATE;
+			s->event_type = event->type;
+			return FAILURE;
+		}
+		break;
+
+	case STATE_NBANKS:
+		switch (event->type) {
+		case YAML_SCALAR_EVENT:
+			value = (char *)event->data.scalar.value;
+			s->ctx->num_banks = strtoul(value, NULL, 0);
+			s->state = STATE_NAMESPACE_FIELDS;
+			break;
+		default:
+			s->error = YAML_UNEXPECTED_STATE;
+			s->event_type = event->type;
+			return FAILURE;
+		}
+		break;
+
+	case STATE_NIMAGES:
+		switch (event->type) {
+		case YAML_SCALAR_EVENT:
+			value = (char *)event->data.scalar.value;
+			s->ctx->num_images = strtoul(value, NULL, 0);
 			s->state = STATE_NAMESPACE_FIELDS;
 			break;
 		default:

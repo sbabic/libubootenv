@@ -816,6 +816,7 @@ static const struct env_storage uboot_env_storage = {
 
 static const struct env_storage *storages[] = {
 	[FORMAT_UBOOT] = &uboot_env_storage,
+	[FORMAT_FWU_MDATA] = &fwu_mdata_storage,
 };
 
 int libuboot_env_store(struct uboot_ctx *ctx)
@@ -829,6 +830,7 @@ int libuboot_load_file(struct uboot_ctx *ctx, const char *filename)
 	FILE *fp;
 	char *buf;
 	char *name, *value;
+	int ret = 0;
 
 	if (!filename)
 		return -EBADF;
@@ -867,12 +869,20 @@ int libuboot_load_file(struct uboot_ctx *ctx, const char *filename)
 		if (!strlen(value))
 			value = NULL;
 
-		libuboot_set_env(ctx, name, value);
+		ret = libuboot_set_env(ctx, name, value);
+		/*
+		 * Variables are applied in memory only. With a fixed list
+		 * of variables a rejected one would leave a partial update, so
+		 * stop and report it. The caller must not store the environment.
+		 */
+		if (ret && storages[ctx->format]->fixed_varlist)
+			break;
+		ret = 0;
 	}
 	fclose(fp);
 	free(buf);
 
-	return 0;
+	return ret;
 }
 
 int libuboot_read_config_ext(struct uboot_ctx **ctxlist, const char *config)
@@ -1011,6 +1021,10 @@ int libuboot_set_env(struct uboot_ctx *ctx, const char *varname, const char *val
 		if (!entryvarlist)
 			return -EPERM;
 	}
+
+	if (storages[ctx->format]->fixed_varlist &&
+	    (!value || !__libuboot_get_env(&ctx->varlist, varname)))
+		return -EPERM;
 
 	if (value && storages[ctx->format]->validate) {
 		int ret;
@@ -1188,6 +1202,9 @@ void libuboot_close(struct uboot_ctx *ctx) {
 		LIST_REMOVE(e, next);
 		free(e);
 	}
+
+	free(ctx->raw);
+	ctx->raw = NULL;
 }
 
 void libuboot_exit(struct uboot_ctx *ctx)
