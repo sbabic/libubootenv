@@ -467,7 +467,8 @@ static int filewrite(struct uboot_flash_env *dev, void *data)
 		}
 	}
 
-	fsync(dev->fd);
+	if (fsync(dev->fd) < 0 && ret >= 0)
+		ret = -errno;
 
 	fileprotect(dev, true);  // no error handling, keep ret from write
 
