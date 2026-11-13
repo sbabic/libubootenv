@@ -212,6 +212,9 @@ struct env_storage {
 	int (*load)(struct uboot_ctx *ctx, const struct env_helpers *h);
 	/** write the variable list to the storage */
 	int (*store)(struct uboot_ctx *ctx, const struct env_helpers *h);
+	/** check a value before it is set, can be NULL */
+	int (*validate)(struct uboot_ctx *ctx, const char *varname,
+			const char *value);
 };
 
 #if defined(__FreeBSD__)

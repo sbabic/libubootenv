@@ -1011,6 +1011,15 @@ int libuboot_set_env(struct uboot_ctx *ctx, const char *varname, const char *val
 		if (!entryvarlist)
 			return -EPERM;
 	}
+
+	if (value && storages[ctx->format]->validate) {
+		int ret;
+
+		ret = storages[ctx->format]->validate(ctx, varname, value);
+		if (ret)
+			return ret;
+	}
+
 	return __libuboot_set_env(ctx, varname, value, entryvarlist);
 }
 
