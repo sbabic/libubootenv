@@ -32,6 +32,13 @@ set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -std=gnu99")
 include_directories ("${PROJECT_SOURCE_DIR}/src")
 add_subdirectory (src)
 
+option(BUILD_TESTS "Build the unit tests" OFF)
+
+if(BUILD_TESTS)
+    enable_testing()
+    add_subdirectory(tests)
+endif(BUILD_TESTS)
+
 # first we can indicate the documentation build as an option and set it to ON by default
 option(BUILD_DOC "Build documentation" ON)
 

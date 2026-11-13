@@ -18,11 +18,12 @@ ubuntu-jammy:
     - apt-get install -y zlib1g-dev
     - apt-get install -y curl
     - apt-get install -y git
+    - apt-get install -y libcmocka-dev
  
   script:
     - if [ ! -d Debug ];then mkdir Debug;fi
     - cd Debug
-    - cmake -DCMAKE_BUILD_TYPE=Debug ..
+    - cmake -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTS=ON ..
     - if [ $CI_COMMIT_BRANCH == "coverity_scan" ]; then
         curl -o /tmp/cov-analysis-linux64.tgz https://scan.coverity.com/download/linux64 --form project=$COVERITY_SCAN_PROJECT_NAME --form token=$COVERITY_SCAN_TOKEN;
         tar xfz /tmp/cov-analysis-linux64.tgz;
@@ -31,6 +32,7 @@ ubuntu-jammy:
         curl https://scan.coverity.com/builds?project=$COVERITY_SCAN_PROJECT_NAME --form token=$COVERITY_SCAN_TOKEN --form email=$GITLAB_USER_EMAIL --form file=@cov-int.tar.gz --form version="`git describe --tags`" --form description="`git describe --tags` / $CI_COMMIT_TITLE / $CI_COMMIT_REF_NAME:$CI_PIPELINE_ID ";
       fi
     - make VERBOSE=1
+    - ctest --output-on-failure
 
 reuse:
   needs: []
