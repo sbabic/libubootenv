@@ -85,6 +85,10 @@ enum flags_type {
 	FLAGS_INCREMENTAL
 };
 
+enum env_format {
+	FORMAT_UBOOT,		/* default */
+};
+
 enum device_type {
 	DEVICE_NONE,
 	DEVICE_FILE,
@@ -185,6 +189,29 @@ struct uboot_ctx {
 	int nelem;
 	/** private pointer to list */
 	struct uboot_ctx *ctxlist;
+	/** storage format of the namespace */
+	enum env_format format;
+};
+
+/** Services of the core available to a storage format */
+struct env_helpers {
+	/** read a copy of the storage into data */
+	int (*read)(struct uboot_ctx *ctx, unsigned int copy, void *data);
+	/** write data to a copy of the storage */
+	int (*write)(struct uboot_ctx *ctx, unsigned int copy, void *data);
+	/** set a variable, applying the attributes of validate if not NULL */
+	int (*set_env)(struct uboot_ctx *ctx, const char *varname,
+		       const char *value, struct var_entry *validate);
+	/** look up a variable */
+	struct var_entry *(*get_env)(struct vars *envs, const char *varname);
+};
+
+/** Access to the storage of a namespace */
+struct env_storage {
+	/** read the storage and fill the variable list */
+	int (*load)(struct uboot_ctx *ctx, const struct env_helpers *h);
+	/** write the variable list to the storage */
+	int (*store)(struct uboot_ctx *ctx, const struct env_helpers *h);
 };
 
 #if defined(__FreeBSD__)

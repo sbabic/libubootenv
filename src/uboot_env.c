@@ -530,7 +530,7 @@ const struct uboot_version_info *libuboot_version_info(void)
 	return &libinfo;
 }
 
-int libuboot_env_store(struct uboot_ctx *ctx)
+static int uboot_env_store(struct uboot_ctx *ctx, const struct env_helpers *h)
 {
 	struct var_entry *entry;
 	void *image;
@@ -619,7 +619,7 @@ int libuboot_env_store(struct uboot_ctx *ctx)
 	*(uint32_t *)image = crc32(0, (uint8_t *)data, ctx->size - offsetdata);
 
 	copy = ctx->redundant ? (ctx->current ? 0 : 1) : 0;
-	ret = devwrite(ctx, copy, image);
+	ret = h->write(ctx, copy, image);
 	free(image);
 
 	if (ret == ctx->size)
@@ -636,7 +636,7 @@ int libuboot_env_store(struct uboot_ctx *ctx)
 	return ret;
 }
 
-static int libuboot_load(struct uboot_ctx *ctx)
+static int uboot_env_load(struct uboot_ctx *ctx, const struct env_helpers *h)
 {
 	int ret, i;
 	int copies = 1;
@@ -676,7 +676,7 @@ static int libuboot_load(struct uboot_ctx *ctx)
 		uint32_t crc;
 
 		dev = &ctx->envdevs[i];
-		ret = devread(ctx, i, buf[i]);
+		ret = h->read(ctx, i, buf[i]);
 		if (ret != ctx->size) {
 			free(buf[0]);
 			return -EIO;
@@ -761,7 +761,7 @@ static int libuboot_load(struct uboot_ctx *ctx)
 			if (!strcmp(line, ".flags"))
 				flagsvar = strdup(value);
 			else
-				__libuboot_set_env(ctx, line, value, NULL);
+				h->set_env(ctx, line, value, NULL);
 		}
 	}
 
@@ -790,7 +790,7 @@ static int libuboot_load(struct uboot_ctx *ctx)
 			else
 				*pnext++ = '\0';
 
-			entry = __libuboot_get_env(&ctx->varlist, pvar);
+			entry = h->get_env(&ctx->varlist, pvar);
 			set_var_access_type(entry, pval);
 			pvar = pnext;
 		}
@@ -800,6 +800,27 @@ static int libuboot_load(struct uboot_ctx *ctx)
 	free(buf[0]);
 
 	return ctx->valid ? 0 : -ENODATA;
+}
+
+static const struct env_helpers helpers = {
+	.read = devread,
+	.write = devwrite,
+	.set_env = __libuboot_set_env,
+	.get_env = __libuboot_get_env,
+};
+
+static const struct env_storage uboot_env_storage = {
+	.load = uboot_env_load,
+	.store = uboot_env_store,
+};
+
+static const struct env_storage *storages[] = {
+	[FORMAT_UBOOT] = &uboot_env_storage,
+};
+
+int libuboot_env_store(struct uboot_ctx *ctx)
+{
+	return storages[ctx->format]->store(ctx, &helpers);
 }
 
 #define LINE_LENGTH 2048
@@ -1139,7 +1160,7 @@ int libuboot_open(struct uboot_ctx *ctx) {
 	if (ret < 0)
 		return ret;
 
-	return libuboot_load(ctx);
+	return storages[ctx->format]->load(ctx, &helpers);
 }
 
 void libuboot_close(struct uboot_ctx *ctx) {
