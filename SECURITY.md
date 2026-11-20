@@ -1,7 +1,7 @@
 <!--
 SPDX-FileCopyrightText: 2013 Stefano Babic <stefano.babic@swupdate.org>
 
-SPDX-License-Identifier: GPL-2.0-only
+SPDX-License-Identifier: LGPL-2.1-or-later
 -->
 
 # Security Policy
