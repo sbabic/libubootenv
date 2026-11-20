@@ -32,3 +32,6 @@ src/libubootenv_static.a
 .cproject
 .project
 .settings
+
+# ctags
+tags
