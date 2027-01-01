@@ -53,7 +53,7 @@ extern int parse_yaml_config(struct uboot_ctx **ctxlist, FILE *fp);
  * the fw_printenv utilities. Custom lockfile can be set via
  * configuration file.
  */
-#if defined(__FreeBSD__)
+#if defined(__FreeBSD__) || defined(__NetBSD__)
 static const char *default_lockname = "/var/run/fw_printenv.lock";
 #else
 static const char *default_lockname = "/run/fw_printenv.lock";
@@ -922,10 +922,10 @@ int libuboot_read_config_ext(struct uboot_ctx **ctxlist, const char *config)
 		if (line[0] == '#')
 			continue;
 
-#if defined(__FreeBSD__)
+#if defined(__FreeBSD__) || defined(__NetBSD__)
 		/*
 		 * POSIX.1-2008 introduced the dynamic allocation conversion
-		 * specifier %m which is not implemented on FreeBSD.
+		 * specifier %m which is not implemented on FreeBSD and NetBSD.
 		 */
 		tmp = calloc(1, len + 1);
 		ret = sscanf(line, "%s %lli %zx %zx %lx %d",

@@ -19,10 +19,10 @@
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <sys/ioctl.h>
-#ifdef __FreeBSD__
+#if defined(__FreeBSD__)
 #include <sys/disk.h>
 #define BLKGETSIZE64 DIOCGMEDIASIZE
-#else
+#elif !defined(__NetBSD__)
 #include <linux/fs.h>
 #endif
 
@@ -45,6 +45,25 @@ static enum device_type get_device_type(char *device)
 		type = DEVICE_FILE;
 
 	return type;
+}
+
+/*
+ * Get the size of a block device, or of the partition if the device is one
+ */
+static int get_blkdev_size(int fd, uint64_t *size)
+{
+#if defined(__NetBSD__)
+	struct stat st;
+
+	/* On NetBSD st_size of an open disk device is the partition size */
+	if (fstat(fd, &st) < 0 || st.st_size == 0)
+		return -1;
+	*size = st.st_size;
+
+	return 0;
+#else
+	return ioctl(fd, BLKGETSIZE64, size);
+#endif
 }
 
 int normalize_device_path(char *path, struct uboot_flash_env *dev)
@@ -233,7 +252,7 @@ int check_env_device(struct uboot_flash_env *dev)
 		uint64_t blkdevsize;
 		int rc;
 
-		rc = ioctl(fd, BLKGETSIZE64, &blkdevsize);
+		rc = get_blkdev_size(fd, &blkdevsize);
 		if (rc < 0) {
 			close(fd);
 			return -EINVAL;

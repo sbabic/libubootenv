@@ -12,7 +12,7 @@
  *
  */
 
-#if !defined(__FreeBSD__)
+#if !defined(__FreeBSD__) && !defined(__NetBSD__)
 #define _GNU_SOURCE
 
 #include <stdio.h>

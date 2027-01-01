@@ -23,7 +23,7 @@
 #define SYS_UBI_VOLUME_COUNT		"/sys/class/ubi/ubi%d/volumes_count"
 #define SYS_UBI_VOLUME_NAME		"/sys/class/ubi/ubi%d/ubi%d_%d/name"
 
-#if !defined(__FreeBSD__)
+#if !defined(__FreeBSD__) && !defined(__NetBSD__)
 #include <mtd/mtd-user.h>
 #include <mtd/ubi-user.h>
 #define MTDLOCK(dev, psector)	\
@@ -226,7 +226,7 @@ struct env_storage {
 	bool fixed_varlist;
 };
 
-#if defined(__FreeBSD__)
+#if defined(__FreeBSD__) || defined(__NetBSD__)
 #define libubootenv_mtdgetinfo(fd,dev) (-1)
 #define libubootenv_mtdread(dev,data) (-1)
 #define libubootenv_mtdwrite(dev,data) (-1)
