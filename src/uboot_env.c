@@ -155,10 +155,10 @@ static bool validate_int(bool hex, const char *value)
 		return false;
 
 	for (c = value; c != value + strlen(value); ++c) {
-		if (hex && !isxdigit(*c))
+		if (hex && !isxdigit((unsigned char)*c))
 			return false;
 
-		if (!hex && !isdigit(*c))
+		if (!hex && !isdigit((unsigned char)*c))
 			return false;
 	}
 
