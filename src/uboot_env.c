@@ -302,11 +302,8 @@ static int fileread(struct uboot_flash_env *dev, void *data)
 {
 	int ret = 0;
 
-	if (dev->offset)
-		ret = lseek(dev->fd, dev->offset, SEEK_SET);
-
-	if (ret < 0)
-		return ret;
+	if (dev->offset && lseek(dev->fd, dev->offset, SEEK_SET) < 0)
+		return -1;
 
 	size_t remaining = dev->envsize;
 
@@ -444,11 +441,8 @@ static int filewrite(struct uboot_flash_env *dev, void *data)
 	if (ret < 0)
 		return ret;
 
-	if (dev->offset)
-		ret = lseek(dev->fd, dev->offset, SEEK_SET);
-
-	if (ret < 0)
-		return ret;
+	if (dev->offset && lseek(dev->fd, dev->offset, SEEK_SET) < 0)
+		return -1;
 
 	size_t remaining = dev->envsize;
 
